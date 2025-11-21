@@ -1,1 +1,2 @@
-revert_fix_build.patch
+Add-gobject-example-source-code-to-path-for-mkhtml-test.patch
+Update-CMake-minimum-version-from-3.2-to-3.12.patch
