@@ -1,0 +1,24 @@
+From: "Benjamin A. Beasley" <code@musicinmybrain.net>
+Date: Fri, 14 Mar 2025 00:58:14 -0400
+Subject: Update CMake minimum version from 3.2 to 3.12
+
+Support CMake 4.0 (which drops support for CMake<3.5)
+
+Forwarded: https://gitlab.gnome.org/GNOME/gtk-doc/-/merge_requests/101
+---
+ buildsystems/cmake/GtkDocScanGObjWrapper.cmake | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/buildsystems/cmake/GtkDocScanGObjWrapper.cmake b/buildsystems/cmake/GtkDocScanGObjWrapper.cmake
+index b187ebb..47b8d64 100644
+--- a/buildsystems/cmake/GtkDocScanGObjWrapper.cmake
++++ b/buildsystems/cmake/GtkDocScanGObjWrapper.cmake
+@@ -20,7 +20,7 @@
+ 
+ # This is needed for find_package(PkgConfig) to work correctly --
+ # CMAKE_MINIMUM_REQUIRED_VERSION needs to be defined.
+-cmake_minimum_required(VERSION 3.2)
++cmake_minimum_required(VERSION 3.12)
+ 
+ if(NOT APPLE)
+     # We use pkg-config to find glib et al

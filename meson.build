@@ -1,75 +1,47 @@
 project('gtk-doc', 'c',
-  version: '1.33.1',
+  version: '1.35.1',
   license: 'GPL2+',
-  meson_version: '>= 0.50.0', # needed for https://mesonbuild.com/Python-module.html#path
+  meson_version: '>= 0.64',
 )
 
+fs = import('fs')
 gnome = import('gnome')
-python = import('python') # Meson new Python module https://mesonbuild.com/Python-module.html
+python = import('python')
 
-python3 = python.find_installation('python3')
-
-version = meson.project_version()
-package_name = meson.project_name()
+python3 = python.find_installation('python3', modules: ['pygments'])
 
 # Paths
 srcdir = meson.current_source_dir()
 builddir = meson.current_build_dir()
 
-prefix = get_option('prefix')
-
-bindir = join_paths(prefix, get_option('bindir'))
-libdir = join_paths(prefix, get_option('libdir'))
-datadir = join_paths(prefix, get_option('datadir'))
-
-cmakedatadir = join_paths(libdir, 'cmake')
-
-autoconfdatadir = join_paths(datadir, 'aclocal')
-pkgdir = join_paths(datadir, package_name)
-pkgdatadir = join_paths(pkgdir, 'data')
-pkgpythondir = join_paths(pkgdir, 'python')
-pkgconfigdir = join_paths(datadir, 'pkgconfig')
+pkgdatadir = get_option('prefix') / get_option('datadir') / meson.project_name() / 'data'
+pkgpythondir = get_option('prefix') / get_option('datadir') / meson.project_name() / 'python'
 
 # Dependencies
-glib_req = '>= 2.38.0'
+glib_req = '>= 2.68'
 
 python_prg = python3
-
-# Python 3 required modules
-python3_required_modules = ['pygments']
-
-foreach p : python3_required_modules
-  # Source: https://docs.python.org/3/library/importlib.html#checking-if-a-module-can-be-imported
-  script = 'import importlib.util; import sys; exit(1) if importlib.util.find_spec(\''+ p +'\') is None else exit(0)'
-  if run_command(python3, '-c', script).returncode() != 0
-    error('Required Python3 module \'' + p + '\' not found')
-  endif
-endforeach
-
 pkgconfig_prg = find_program('pkg-config', required: true)
 xsltproc_prg = find_program('xsltproc', required: true)
 dblatex_prg = find_program('dblatex', required: false)
 fop_prg = find_program('fop', required: false)
 
-python_prg_path = join_paths(python_prg.path())
-pkgconfig_prg_path = join_paths(pkgconfig_prg.path())
-xsltproc_prg_path = join_paths(xsltproc_prg.path())
+python_prg_path = python_prg.full_path()
+pkgconfig_prg_path = pkgconfig_prg.full_path()
+xsltproc_prg_path = xsltproc_prg.full_path()
 
 dblatex_prg_path = ''
 if dblatex_prg.found()
-  dblatex_prg_path = join_paths(dblatex_prg.path())
+  dblatex_prg_path = dblatex_prg.full_path()
 endif
 
 fop_prg_path = ''
 if fop_prg.found()
-  fop_prg_path = join_paths(fop_prg.path())
+  fop_prg_path = fop_prg.full_path()
 endif
 
 # Options
-generate_pdf_output = true
-if not dblatex_prg.found() and not fop_prg.found()
-  generate_pdf_output = false
-endif
+generate_pdf_output = dblatex_prg.found() or fop_prg.found()
 
 # Code
 subdir('gtkdoc')
@@ -98,14 +70,14 @@ binary_in.set('prefix', get_option('prefix'))
 binary_in.set('datarootdir', join_paths('${prefix}', get_option('datadir')))
 binary_in.set('datadir', '${datarootdir}')
 
-binary_in.set('PACKAGE', package_name)
+binary_in.set('PACKAGE', meson.project_name())
 binary_in.set('PACKAGE_BUGREPORT', 'https://gitlab.gnome.org/GNOME/gtk-doc/issues')
-binary_in.set('PACKAGE_NAME', package_name)
-binary_in.set('PACKAGE_STRING', package_name)
-binary_in.set('PACKAGE_TARNAME', package_name)
+binary_in.set('PACKAGE_NAME', meson.project_name())
+binary_in.set('PACKAGE_STRING', meson.project_name())
+binary_in.set('PACKAGE_TARNAME', meson.project_name())
 binary_in.set('PACKAGE_URL', 'https://gitlab.gnome.org/GNOME/gtk-doc')
-binary_in.set('PACKAGE_VERSION', version)
-binary_in.set('VERSION', version)
+binary_in.set('PACKAGE_VERSION', meson.project_version())
+binary_in.set('VERSION', meson.project_version())
 
 foreach binary: gtkdoc_binaires
   prog = configure_file(
@@ -113,7 +85,7 @@ foreach binary: gtkdoc_binaires
     output: binary,
     configuration: binary_in,
     install: true,
-    install_dir: bindir,
+    install_dir: get_option('bindir'),
   )
   meson.override_find_program(binary, prog)
 endforeach
@@ -142,28 +114,28 @@ install_data(
 
 subdir('style')
 
-if get_option('autotools_support') == true
+if get_option('autotools_support')
   subdir('buildsystems/autotools')
 endif
 
-if get_option('cmake_support') == true
+if get_option('cmake_support')
   subdir('buildsystems/cmake')
 endif
 
 gtkdoc_pc = configuration_data()
-gtkdoc_pc.set('prefix', prefix)
+gtkdoc_pc.set('prefix', get_option('prefix'))
 gtkdoc_pc.set('exec_prefix', '${prefix}')
 gtkdoc_pc.set('datadir', join_paths('${prefix}', get_option('datadir')))
 
-gtkdoc_pc.set('PACKAGE', package_name)
-gtkdoc_pc.set('VERSION', version)
+gtkdoc_pc.set('PACKAGE', meson.project_name())
+gtkdoc_pc.set('VERSION', meson.project_version())
 
 configure_file(
   input: 'gtk-doc.pc.in',
   output: 'gtk-doc.pc',
   configuration: gtkdoc_pc,
   install: true,
-  install_dir: pkgconfigdir,
+  install_dir: get_option('datadir') / 'pkgconfig',
 )
 
 subdir('help')
@@ -175,24 +147,13 @@ endif
 # To be used as: dependency('gtk-doc', fallback : ['gtk-doc', 'dummy_dep'])
 dummy_dep = declare_dependency()
 
-summary = [
-  '',
-  '------',
-  'gtk-doc @0@'.format(version),
-  '',
-  'Directories:',
-  '             prefix: @0@'.format(prefix),
-  '             bindir: @0@'.format(bindir),
-  '             libdir: @0@'.format(libdir),
-  '            datadir: @0@'.format(datadir),
-  '',
-  'Configuration:',
-  '  Autotools support: @0@'.format(get_option('autotools_support')),
-  '      CMake support: @0@'.format(get_option('cmake_support')),
-  '         PDF output: @0@'.format(generate_pdf_output),
-  '        User manual: @0@'.format(get_option('yelp_manual')),
-  '         Test suite: @0@'.format(get_option('tests')),
-  '------',
-]
+summary('prefix', get_option('prefix'), section: 'Directories')
+summary('bindir', get_option('prefix') / get_option('bindir'), section: 'Directories')
+summary('libdir', get_option('prefix') / get_option('libdir'), section: 'Directories')
+summary('datadir', get_option('prefix') / get_option('datadir'), section: 'Directories')
 
-message('\n'.join(summary))
+summary('Autotools support', get_option('autotools_support'), section: 'Configuration')
+summary('CMake support', get_option('cmake_support'), section: 'Configuration')
+summary('PDF output', generate_pdf_output, section: 'Configuration')
+summary('User manual', get_option('yelp_manual'), section: 'Configuration')
+summary('Test suite', get_option('tests'), section: 'Configuration')

@@ -8,7 +8,7 @@ config_py.set('FOP', fop_prg_path)
 config_py.set('PKG_CONFIG', pkgconfig_prg_path)
 config_py.set('XSLTPROC', xsltproc_prg_path)
 
-config_py.set('VERSION', version)
+config_py.set('VERSION', meson.project_version())
 config_py.set('EXEEXT', '')
 
 configure_file(
@@ -16,10 +16,7 @@ configure_file(
   output: 'config_data.py',
   configuration: config_py,
   install: true,
-  install_dir: join_paths(
-    pkgpythondir,
-    'gtkdoc',
-  ),
+  install_dir: pkgpythondir / 'gtkdoc',
 )
 
 gtkdoc_sources = [
@@ -41,5 +38,5 @@ gtkdoc_sources = [
 ]
 
 install_data(gtkdoc_sources,
-  install_dir: join_paths(pkgpythondir, 'gtkdoc')
+  install_dir: pkgpythondir / 'gtkdoc',
 )
